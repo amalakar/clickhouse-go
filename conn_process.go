@@ -32,6 +32,11 @@ func (c *connect) firstBlock(ctx context.Context, on *onProcess) (*proto.Block, 
 	errCh := make(chan error, 1)
 
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				errCh <- fmt.Errorf("panic during query processing (first block) on %s (conn_id=%d): %v", c.conn.RemoteAddr(), c.id, r)
+			}
+		}()
 		block, err := c.firstBlockImpl(ctx, on)
 		if err != nil {
 			errCh <- err
@@ -105,6 +110,11 @@ func (c *connect) process(ctx context.Context, on *onProcess) error {
 	doneCh := make(chan bool, 1)
 
 	go func() {
+		defer func() {
+			if r := recover(); r != nil {
+				errCh <- fmt.Errorf("panic during query processing on %s (conn_id=%d): %v", c.conn.RemoteAddr(), c.id, r)
+			}
+		}()
 		err := c.processImpl(ctx, on)
 		if err != nil {
 			errCh <- err
